@@ -318,6 +318,7 @@
       { name: "Feinberg OR 25", extension: "64931" },
       { name: "Feinberg OR 26", extension: "64998" },
       { name: "Feinberg OR 27", extension: "64991" },
+      { name: "Feinberg OR 28", extension: "60766" },
       { name: "Feinberg OR 30", extension: "60891" },
       { name: "Feinberg OR 31", extension: "60894" },
       { name: "Feinberg OR 32", extension: "63555" },
@@ -575,8 +576,7 @@
 
         div.innerHTML =
           "<strong>" + item.name + "</strong><br>" +
-          "Extension: " + item.extension + "<br>" +
-          "Dial: <a class='phone-link' href='tel:" + cleanNumber + "'>" + fullNumber + "</a>";
+          "Extension: <a class='phone-link' href='tel:" + cleanNumber + "'>" + item.extension + "</a>";
 
         list.appendChild(div);
       });
