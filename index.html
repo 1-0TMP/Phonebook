@@ -170,6 +170,71 @@
 
     .phone-link:active { opacity: 0.7; }
 
+    .directory-toggle {
+      margin: 8px 0;
+      font-size: 14px;
+      min-height: 44px;
+    }
+
+    #directoryList { display: grid; gap: 8px; }
+
+    .directory-group {
+      border: 1px solid rgba(110, 100, 130, 0.35);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .directory-group > summary {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #4e2a84;
+      color: white;
+      padding: 10px 12px;
+      list-style: none;
+      cursor: pointer;
+      font-weight: bold;
+      line-height: 1.3;
+    }
+
+    .directory-group > summary::-webkit-details-marker { display: none; }
+
+    .directory-group > summary::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(45deg);
+      flex-shrink: 0;
+      margin: 0 2px 4px 0;
+    }
+
+    .directory-group[open] > summary::after {
+      transform: rotate(225deg);
+      margin-bottom: -4px;
+    }
+
+    .directory-group > summary:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -4px;
+    }
+
+    .directory-group-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .directory-group-count { font-size: 13px; font-weight: normal; opacity: 0.9; flex-shrink: 0; }
+    .directory-group-body { padding: 0 10px; }
+    .directory-group-body > .directory-item:first-child { border-top: 0; }
+    .directory-group .directory-group { margin: 8px 0; }
+    .directory-group .directory-group > summary { background: #655176; font-size: 15px; }
+    .directory-source { margin: 8px 0; font-size: 13px; line-height: 1.35; }
+    .directory-note { margin-top: 4px; font-size: 13px; line-height: 1.35; }
+    #directoryList .phone-link { text-decoration: underline; text-underline-offset: 2px; }
+    @media (prefers-color-scheme: dark) {
+      #directoryList .phone-link { color: #8dc9ff; }
+    }
+
+
     /* Short screens: reclaim vertical space while preserving 44pt targets. */
     @media (max-height: 620px) {
       :root { --gap: 6px; --card-padding: 8px; --key-height: 44px; }
@@ -277,10 +342,14 @@
 
     <input
       id="searchInput"
+      type="search"
+      autocomplete="off"
+      aria-label="Search phone book"
       placeholder="Search OR, SICU, CT, nursing station..."
       oninput="renderDirectory()"
     />
 
+    <button id="directoryToggle" class="directory-toggle secondary" onclick="toggleDirectoryGroups()">Expand all</button>
     <div id="directoryList"></div>
   </div>
 
@@ -288,180 +357,885 @@
     let dialedExtension = "";
     let currentNumber = "";
 
-    const directory = [
-      { name: "OR Control", extension: "65150" },
-      { name: "SICU", extension: "59930" },
-
-      { name: "Feinberg OR 1", extension: "65024" },
-      { name: "Feinberg OR 2", extension: "66394" },
-      { name: "Feinberg OR 3", extension: "64179" },
-      { name: "Feinberg OR 4", extension: "64229" },
-      { name: "Feinberg OR 5", extension: "64239" },
-      { name: "Feinberg OR 6", extension: "60526" },
-      { name: "Feinberg OR 7", extension: "61779" },
-      { name: "Feinberg OR 8", extension: "61889" },
-      { name: "Feinberg OR 9", extension: "62209" },
-      { name: "Feinberg OR 10", extension: "60218" },
-      { name: "Feinberg OR 11", extension: "63819" },
-      { name: "Feinberg OR 12", extension: "62124" },
-      { name: "Feinberg OR 14", extension: "63726" },
-      { name: "Feinberg OR 15", extension: "61588" },
-      { name: "Feinberg OR 16", extension: "63930" },
-      { name: "Feinberg OR 17", extension: "61732" },
-      { name: "Feinberg OR 18", extension: "67265" },
-      { name: "Feinberg OR 19", extension: "67266" },
-      { name: "Feinberg OR 20", extension: "67267" },
-      { name: "Feinberg OR 21", extension: "67268" },
-      { name: "Feinberg OR 22", extension: "67321" },
-      { name: "Feinberg OR 23", extension: "67323" },
-      { name: "Feinberg OR 24", extension: "64930" },
-      { name: "Feinberg OR 25", extension: "64931" },
-      { name: "Feinberg OR 26", extension: "64998" },
-      { name: "Feinberg OR 27", extension: "64991" },
-      { name: "Feinberg OR 28", extension: "60766" },
-      { name: "Feinberg OR 30", extension: "60891" },
-      { name: "Feinberg OR 31", extension: "60894" },
-      { name: "Feinberg OR 32", extension: "63555" },
-      { name: "Feinberg OR 33", extension: "63660" },
-      { name: "Feinberg OR 34", extension: "64155" },
-      { name: "Feinberg OR 35", extension: "64261" },
-      { name: "Feinberg OR 36", extension: "67586" },
-      { name: "Feinberg Procedure Room 2", extension: "68237" },
-
-      { name: "Lavin OR 1", extension: "25801" },
-      { name: "Lavin OR 2", extension: "25802" },
-      { name: "Lavin OR 3", extension: "25803" },
-      { name: "Lavin OR 4", extension: "25804" },
-      { name: "Lavin OR 5", extension: "25805" },
-      { name: "Lavin OR 6", extension: "25806" },
-      { name: "Lavin OR 7", extension: "25807" },
-      { name: "Lavin OR 8", extension: "25808" },
-
-      { name: "Admitting", extension: "62074" },
-      { name: "Equipment", extension: "28388" },
-      { name: "OR Anesthesia", extension: "69036" },
-
-      { name: "Rhinology Clinic", extension: "50344" },
-      { name: "Rhinology Clinic", extension: "50366" },
-      { name: "Rhinology Clinic", extension: "50412" },
-      { name: "Audio - Angela", extension: "54923" },
-
-      { name: "CTICU", extension: "65123" },
-      { name: "CCU", extension: "65172" },
-      { name: "SICU", extension: "65186" },
-      { name: "MICU Northeast", extension: "60618" },
-      { name: "MICU Nursing Station", extension: "65140" },
-      { name: "MICU Northwest", extension: "60611" },
-      { name: "MICU Southwest", extension: "65169" },
-
-      { name: "Tania Coyoo", extension: "23800" },
-
-      { name: "Feinberg 10 Northeast Nursing Station", extension: "65503" },
-      { name: "Feinberg 10 Southeast Nursing Station", extension: "63095" },
-      { name: "Feinberg 10 Northwest Nursing Station", extension: "62348" },
-      { name: "Feinberg 10 Southwest Nursing Station", extension: "63439" },
-
-      { name: "Feinberg 11 East Nursing Station", extension: "62853" },
-      { name: "Feinberg 11 West Nursing Station", extension: "62350" },
-
-      { name: "Feinberg 12 East Nursing Station", extension: "62886" },
-      { name: "Feinberg 12 West Nursing Station", extension: "66538" },
-
-      { name: "Feinberg 13 East Nursing Station", extension: "62356" },
-      { name: "Feinberg 13 West Nursing Station", extension: "62381" },
-
-      { name: "Feinberg 14 East Nursing Station", extension: "62365" },
-      { name: "Feinberg 14 West Nursing Station", extension: "62368" },
-
-      { name: "Feinberg 15 East Nursing Station", extension: "62362" },
-      { name: "Feinberg 15 West Nursing Station", extension: "63099" },
-
-      { name: "Feinberg 16 East Nursing Station", extension: "66731" },
-      { name: "Feinberg 16 West Nursing Station", extension: "62358" },
-
-      { name: "SICU Resident Room", extension: "60324" },
-      { name: "SICU Charge", extension: "65186" },
-      { name: "Same-Day Surgery", extension: "65450" },
-      { name: "ENT Resident Room - 12E Feinberg", extension: "64646" },
-      { name: "PTC", extension: "67647" },
-      { name: "CT Scan", extension: "65314" },
-      { name: "External Transfer", extension: "63321" },
-
-      { name: "ENT Clinic", extension: "51590" },
-      { name: "ENT Clinic", extension: "54035" },
-
-      { name: "Emergency Department", extension: "66222" },
-      { name: "Emergency Department Mezzanine", extension: "64881" },
-
-      { name: "Blood Bank", extension: "62513" },
-      { name: "ABG Lab", extension: "55174" },
-      { name: "Blood Bank", extension: "62513" },
-      { name: "Chemistry Lab", extension: "67536" },
-      { name: "Hemostasis Lab", extension: "62428" },
-      { name: "Microbiology Lab", extension: "63202" },
-      { name: "Specimen Receiving", extension: "67970" },
-
-      { name: "Emergency Department Reading Room", extension: "67038" },
-      { name: "Emergency Department Reading Room", extension: "62776" },
-
-      { name: "OR Scheduling - Same Day Addons", extension: "62700" },
-
-      { name: "CT", extension: "65309" },
-      { name: "CT Reading Room", extension: "65894" },
-      { name: "MRI", extension: "64333" },
-      { name: "MRI Reading Room", extension: "61810" },
-      { name: "Ultrasound", extension: "67032" },
-      { name: "Ultrasound Reading", extension: "67032" },
-      { name: "Nuclear Medicine", extension: "62320" },
-      { name: "Neuro Reading Room", extension: "64407" },
-      { name: "Xray/General Radiology", extension: "64682" },
-      { name: "Xray Stat", extension: "65105" },
-      { name: "GI/Fluoro", extension: "62496" },
-      { name: "IR", extension: "65200" },
-      { name: "Vascular Lab", extension: "65809" },
-      { name: "Cardiac Echo", extension: "62629" },
-      { name: "File Room", extension: "65100" },
-
-      { name: "Prentice OR", extension: "20600" },
-      { name: "PACU", extension: "65161" },
-      { name: "OR Scheduling", extension: "67000" },
-      { name: "OR Charge Nurse", extension: "65729" },
-
-      { name: "TPN Pharmacist", extension: "69680" },
-      { name: "9th Floor Pharmacy", extension: "65147" },
-      { name: "7th Floor Pharmacy", extension: "64003" },
-      { name: "Night Pharmacy", extension: "74570" },
-
-      { name: "General Surgery Library", extension: "63306" },
-      { name: "General Surgery Library", extension: "62683" },
-
-      { name: "Lavin PACU", extension: "25048" },
-      { name: "Jennifer Malloy", extension: "53204" },
-      { name: "Frederick Mone", extension: "50805" },
-      { name: "Mel Merced 12E Social Work", extension: "68092" },
-      { name: "Lavin 11 OR", extension: "25776" },
-      { name: "SROU", extension: "60383" },
-      { name: "Lavin 11 Charge", extension: "25044" },
-      { name: "Inpatient Preop", extension: "68873" },
-      { name: "Inpatient Transport", extension: "62170" },
-      { name: "Chest Reading Room", extension: "25299" },
-      { name: "Liz Stanton", extension: "50412" },
-
-      { name: "Galter 12 Nursing Station", extension: "62350" },
-      { name: "Galter 11 Nursing Station", extension: "42700" },
-
-      { name: "Prentice 6 PACU", extension: "20610" },
-      { name: "Lavin Preop", extension: "25044" },
-      { name: "ENT OR Scheduling", extension: "55585" },
-      { name: "Pathology", extension: "63211" },
-      { name: "Kailani", extension: "68805" },
-      { name: "SICU Charge", extension: "62809" },
-      { name: "CTICU Charge", extension: "68960" },
-      { name: "Dialysis", extension: "61696" },
-      { name: "CT", extension: "65314" },
-      { name: "NSICU", extension: "60661" },
-      { name: "Interventional Radiology", extension: "62531" }
+    const categories = [
+      {
+        "title": "OR & Perioperative Services",
+        "items": [
+          {
+            "name": "OR Control",
+            "extension": "65150"
+          },
+          {
+            "name": "Equipment",
+            "extension": "28388"
+          },
+          {
+            "name": "OR Anesthesia",
+            "extension": "69036"
+          },
+          {
+            "name": "Same-Day Surgery",
+            "extension": "65450"
+          },
+          {
+            "name": "OR Scheduling - Same Day Addons",
+            "extension": "62700"
+          },
+          {
+            "name": "Prentice OR",
+            "extension": "20600"
+          },
+          {
+            "name": "PACU",
+            "extension": "65161"
+          },
+          {
+            "name": "OR Scheduling",
+            "extension": "67000"
+          },
+          {
+            "name": "OR Charge Nurse",
+            "extension": "65729"
+          },
+          {
+            "name": "Lavin PACU",
+            "extension": "25048"
+          },
+          {
+            "name": "Lavin 11 Charge",
+            "extension": "25044"
+          },
+          {
+            "name": "Inpatient Preop",
+            "extension": "68873"
+          },
+          {
+            "name": "Prentice 6 PACU",
+            "extension": "20610"
+          },
+          {
+            "name": "Lavin Preop",
+            "extension": "25044"
+          }
+        ]
+      },
+      {
+        "title": "Feinberg Operating Rooms",
+        "items": [
+          {
+            "name": "Feinberg OR 1",
+            "extension": "65024"
+          },
+          {
+            "name": "Feinberg OR 2",
+            "extension": "66394"
+          },
+          {
+            "name": "Feinberg OR 3",
+            "extension": "64179"
+          },
+          {
+            "name": "Feinberg OR 4",
+            "extension": "64229"
+          },
+          {
+            "name": "Feinberg OR 5",
+            "extension": "64239"
+          },
+          {
+            "name": "Feinberg OR 6",
+            "extension": "60526"
+          },
+          {
+            "name": "Feinberg OR 7",
+            "extension": "61779"
+          },
+          {
+            "name": "Feinberg OR 8",
+            "extension": "61889"
+          },
+          {
+            "name": "Feinberg OR 9",
+            "extension": "62209"
+          },
+          {
+            "name": "Feinberg OR 10",
+            "extension": "60218"
+          },
+          {
+            "name": "Feinberg OR 11",
+            "extension": "63819"
+          },
+          {
+            "name": "Feinberg OR 12",
+            "extension": "62124"
+          },
+          {
+            "name": "Feinberg OR 14",
+            "extension": "63726"
+          },
+          {
+            "name": "Feinberg OR 15",
+            "extension": "61588"
+          },
+          {
+            "name": "Feinberg OR 16",
+            "extension": "63930"
+          },
+          {
+            "name": "Feinberg OR 17",
+            "extension": "61732"
+          },
+          {
+            "name": "Feinberg OR 18",
+            "extension": "67265"
+          },
+          {
+            "name": "Feinberg OR 19",
+            "extension": "67266"
+          },
+          {
+            "name": "Feinberg OR 20",
+            "extension": "67267"
+          },
+          {
+            "name": "Feinberg OR 21",
+            "extension": "67268"
+          },
+          {
+            "name": "Feinberg OR 22",
+            "extension": "67321"
+          },
+          {
+            "name": "Feinberg OR 23",
+            "extension": "67323"
+          },
+          {
+            "name": "Feinberg OR 24",
+            "extension": "64930"
+          },
+          {
+            "name": "Feinberg OR 25",
+            "extension": "64931"
+          },
+          {
+            "name": "Feinberg OR 26",
+            "extension": "64998"
+          },
+          {
+            "name": "Feinberg OR 27",
+            "extension": "64991"
+          },
+          {
+            "name": "Feinberg OR 28",
+            "extension": "60766"
+          },
+          {
+            "name": "Feinberg OR 30",
+            "extension": "60891"
+          },
+          {
+            "name": "Feinberg OR 31",
+            "extension": "60894"
+          },
+          {
+            "name": "Feinberg OR 32",
+            "extension": "63555"
+          },
+          {
+            "name": "Feinberg OR 33",
+            "extension": "63660"
+          },
+          {
+            "name": "Feinberg OR 34",
+            "extension": "64155"
+          },
+          {
+            "name": "Feinberg OR 35",
+            "extension": "64261"
+          },
+          {
+            "name": "Feinberg OR 36",
+            "extension": "67586"
+          },
+          {
+            "name": "Feinberg Procedure Room 2",
+            "extension": "68237"
+          }
+        ]
+      },
+      {
+        "title": "Lavin Operating Rooms",
+        "items": [
+          {
+            "name": "Lavin OR 1",
+            "extension": "25801"
+          },
+          {
+            "name": "Lavin OR 2",
+            "extension": "25802"
+          },
+          {
+            "name": "Lavin OR 3",
+            "extension": "25803"
+          },
+          {
+            "name": "Lavin OR 4",
+            "extension": "25804"
+          },
+          {
+            "name": "Lavin OR 5",
+            "extension": "25805"
+          },
+          {
+            "name": "Lavin OR 6",
+            "extension": "25806"
+          },
+          {
+            "name": "Lavin OR 7",
+            "extension": "25807"
+          },
+          {
+            "name": "Lavin OR 8",
+            "extension": "25808"
+          },
+          {
+            "name": "Lavin 11 OR",
+            "extension": "25776"
+          }
+        ]
+      },
+      {
+        "title": "Intensive Care Units",
+        "items": [
+          {
+            "name": "SICU",
+            "extension": "59930"
+          },
+          {
+            "name": "CTICU",
+            "extension": "65123"
+          },
+          {
+            "name": "CCU",
+            "extension": "65172"
+          },
+          {
+            "name": "SICU",
+            "extension": "65186"
+          },
+          {
+            "name": "MICU Northeast",
+            "extension": "60618"
+          },
+          {
+            "name": "MICU Nursing Station",
+            "extension": "65140"
+          },
+          {
+            "name": "MICU Northwest",
+            "extension": "60611"
+          },
+          {
+            "name": "MICU Southwest",
+            "extension": "65169"
+          },
+          {
+            "name": "SICU Resident Room",
+            "extension": "60324"
+          },
+          {
+            "name": "SICU Charge",
+            "extension": "65186"
+          },
+          {
+            "name": "SICU Charge",
+            "extension": "62809"
+          },
+          {
+            "name": "CTICU Charge",
+            "extension": "68960"
+          },
+          {
+            "name": "NSICU",
+            "extension": "60661"
+          }
+        ]
+      },
+      {
+        "title": "Inpatient Nursing Stations",
+        "items": [
+          {
+            "name": "Feinberg 10 Northeast Nursing Station",
+            "extension": "65503"
+          },
+          {
+            "name": "Feinberg 10 Southeast Nursing Station",
+            "extension": "63095"
+          },
+          {
+            "name": "Feinberg 10 Northwest Nursing Station",
+            "extension": "62348"
+          },
+          {
+            "name": "Feinberg 10 Southwest Nursing Station",
+            "extension": "63439"
+          },
+          {
+            "name": "Feinberg 11 East Nursing Station",
+            "extension": "62853"
+          },
+          {
+            "name": "Feinberg 11 West Nursing Station",
+            "extension": "62350"
+          },
+          {
+            "name": "Feinberg 12 East Nursing Station",
+            "extension": "62886"
+          },
+          {
+            "name": "Feinberg 12 West Nursing Station",
+            "extension": "66538"
+          },
+          {
+            "name": "Feinberg 13 East Nursing Station",
+            "extension": "62356"
+          },
+          {
+            "name": "Feinberg 13 West Nursing Station",
+            "extension": "62381"
+          },
+          {
+            "name": "Feinberg 14 East Nursing Station",
+            "extension": "62365"
+          },
+          {
+            "name": "Feinberg 14 West Nursing Station",
+            "extension": "62368"
+          },
+          {
+            "name": "Feinberg 15 East Nursing Station",
+            "extension": "62362"
+          },
+          {
+            "name": "Feinberg 15 West Nursing Station",
+            "extension": "63099"
+          },
+          {
+            "name": "Feinberg 16 East Nursing Station",
+            "extension": "66731"
+          },
+          {
+            "name": "Feinberg 16 West Nursing Station",
+            "extension": "62358"
+          },
+          {
+            "name": "Galter 12 Nursing Station",
+            "extension": "62350"
+          },
+          {
+            "name": "Galter 11 Nursing Station",
+            "extension": "42700"
+          }
+        ]
+      },
+      {
+        "title": "Radiology & Diagnostic Services",
+        "subgroups": [
+          {
+            "title": "CT",
+            "items": [
+              {
+                "name": "CT Feinberg Tech Pod",
+                "extension": "65314",
+                "phone": "+13129265314"
+              },
+              {
+                "name": "CT Arkes Pavilion Tech Pod",
+                "extension": "62234",
+                "phone": "+13129262234"
+              },
+              {
+                "name": "CT Lavin / 259 Erie Tech Pod",
+                "extension": "25649",
+                "phone": "+13124725649"
+              },
+              {
+                "name": "CT ED Tech Pod",
+                "extension": "68724",
+                "phone": "+13129268724"
+              },
+              {
+                "name": "CT ED Mezzanine Tech Pod",
+                "extension": "69308",
+                "phone": "+13129269308"
+              },
+              {
+                "name": "CT Abdomen & Pelvis / PE – Body Fellow",
+                "extension": "61810",
+                "phone": "+13129261810",
+                "note": "Radiology directory lists this fellow for weekday 5–8 p.m. and weekend 8 a.m.–5 p.m. coverage."
+              },
+              {
+                "name": "CT Chest Reading Room (routine, HRCT, screening)",
+                "extension": "25299",
+                "phone": "+13124725299"
+              },
+              {
+                "name": "CT Face / Neck Reading Room",
+                "extension": "62042",
+                "phone": "+13129262042"
+              },
+              {
+                "name": "CT Head / Brain / Spine Reading Room",
+                "extension": "64407",
+                "phone": "+13129264407"
+              },
+              {
+                "name": "CT MSK / Extremities Reading Room",
+                "extension": "25977",
+                "phone": "+13124725977"
+              },
+              {
+                "name": "Cardiac CT / CTA Extremities",
+                "extension": "61838",
+                "phone": "+13129261838"
+              },
+              {
+                "name": "CTA Chest / Abdomen / Pelvis – Body Imaging",
+                "extension": "65894",
+                "phone": "+13129265894"
+              },
+              {
+                "name": "CTA Chest – Cardiac Imaging",
+                "extension": "61838",
+                "phone": "+13129261838"
+              },
+              {
+                "name": "CTA Head / Neck",
+                "extension": "44200",
+                "phone": "+13126944200"
+              }
+            ]
+          },
+          {
+            "title": "MRI",
+            "items": [
+              {
+                "name": "MRI Feinberg Tech Pod",
+                "extension": "64333",
+                "phone": "+13129264333"
+              },
+              {
+                "name": "MRI Prentice Tech Pod",
+                "extension": "20556",
+                "phone": "+13124720556"
+              },
+              {
+                "name": "MRI Arkes Tech Pod",
+                "extension": "60972",
+                "phone": "+13129260972"
+              },
+              {
+                "name": "MRI Lavin / 259 Erie Tech Pod",
+                "extension": "25603",
+                "phone": "+13124725603"
+              },
+              {
+                "name": "MRI Abdomen & Pelvis – Body Fellow",
+                "extension": "61810",
+                "phone": "+13129261810",
+                "note": "Radiology directory lists this fellow for weekday 5–8 p.m. and weekend 8 a.m.–5 p.m. coverage."
+              },
+              {
+                "name": "MRI Orbits / Face / Neck",
+                "extension": "62042",
+                "phone": "+13129262042"
+              },
+              {
+                "name": "MRI Brain / Spine – Inpatient",
+                "extension": "64407",
+                "phone": "+13129264407"
+              },
+              {
+                "name": "MRI Brain / Spine – Outpatient",
+                "extension": "65244",
+                "phone": "+13129265244"
+              },
+              {
+                "name": "Neuro CTA / Functional MRI",
+                "extension": "44200",
+                "phone": "+13126944200"
+              },
+              {
+                "name": "MRI MSK / Extremities",
+                "extension": "25977",
+                "phone": "+13124725977"
+              },
+              {
+                "name": "MSK Arthrography / IR",
+                "extension": "26059",
+                "phone": "+13124726059"
+              },
+              {
+                "name": "Cardiac / Vascular MRI",
+                "extension": "61838",
+                "phone": "+13129261838"
+              }
+            ]
+          },
+          {
+            "title": "X-ray",
+            "items": [
+              {
+                "name": "Chest X-ray Reading Room",
+                "extension": "25299",
+                "phone": "+13124725299"
+              },
+              {
+                "name": "MSK X-ray Reading Room",
+                "extension": "25977",
+                "phone": "+13124725977"
+              },
+              {
+                "name": "Spine X-ray – Neuro",
+                "extension": "65244",
+                "phone": "+13129265244"
+              },
+              {
+                "name": "Abdominal X-ray – Body Imaging",
+                "extension": "65894",
+                "phone": "+13129265894"
+              },
+              {
+                "name": "Abdominal X-ray – GI / Fluoro",
+                "extension": "62496",
+                "phone": "+13129262496"
+              },
+              {
+                "name": "X-ray Galter Tech",
+                "extension": "65105",
+                "phone": "+13129265105"
+              },
+              {
+                "name": "X-ray Prentice Tech",
+                "extension": "21752",
+                "phone": "+13124721752"
+              },
+              {
+                "name": "X-ray ED Main Tech",
+                "extension": "65651",
+                "phone": "+13129265651"
+              },
+              {
+                "name": "X-ray ED Mezzanine Tech",
+                "extension": "67807",
+                "phone": "+13129267807"
+              },
+              {
+                "name": "X-ray ED Team 4 Tech",
+                "extension": "24943",
+                "phone": "+13124724943"
+              },
+              {
+                "name": "X-ray Arkes Tech Desk",
+                "extension": "62739",
+                "phone": "+13129262739"
+              },
+              {
+                "name": "X-ray Arkes Room 1",
+                "extension": "21743",
+                "phone": "+13124721743"
+              },
+              {
+                "name": "X-ray Arkes Room 2",
+                "extension": "63350",
+                "phone": "+13129263350"
+              }
+            ]
+          },
+          {
+            "title": "Ultrasound",
+            "items": [
+              {
+                "name": "Ultrasound Feinberg Tech Pod",
+                "extension": "67033",
+                "phone": "+13129267033"
+              },
+              {
+                "name": "Ultrasound Arkes Tech Pod",
+                "extension": "62743",
+                "phone": "+13129262743"
+              },
+              {
+                "name": "Ultrasound ED Tech Pod",
+                "extension": "64802",
+                "phone": "+13129264802"
+              },
+              {
+                "name": "Ultrasound Reading Room",
+                "extension": "68856",
+                "phone": "+13129268856"
+              },
+              {
+                "name": "OB/GYN Ultrasound Galter",
+                "extension": "58095",
+                "phone": "+13126958095"
+              },
+              {
+                "name": "OB/GYN Ultrasound Prentice",
+                "extension": "24156",
+                "phone": "+13124724156"
+              },
+              {
+                "name": "Vascular Ultrasound for DVT",
+                "extension": "62000",
+                "phone": "+13129262000"
+              }
+            ]
+          },
+          {
+            "title": "Fluoroscopy",
+            "items": [
+              {
+                "name": "Fluoroscopy Scheduling",
+                "extension": "65105",
+                "phone": "+13129265105"
+              },
+              {
+                "name": "GI / Fluoroscopy Reading Room",
+                "extension": "62496",
+                "phone": "+13129262496"
+              }
+            ]
+          },
+          {
+            "title": "Interventional & Nuclear Medicine",
+            "items": [
+              {
+                "name": "Interventional Radiology Control Pod",
+                "extension": "65200",
+                "phone": "+13129265200"
+              },
+              {
+                "name": "Neurointerventional Radiology Coordinator",
+                "extension": "63185",
+                "phone": "+13129263185",
+                "note": "Weekdays 8 a.m.–5 p.m.; after hours, page the on-call neurointerventionalist for urgent procedures."
+              },
+              {
+                "name": "Nuclear Medicine Reading Room",
+                "extension": "60428",
+                "phone": "+13129260428"
+              },
+              {
+                "name": "PET-MR Reading Room",
+                "extension": "68013",
+                "phone": "+13129268013"
+              }
+            ]
+          },
+          {
+            "title": "Emergency Radiology & Reading Room Assistants",
+            "items": [
+              {
+                "name": "ED Radiology Reading Room",
+                "extension": "67038",
+                "phone": "+13129267038"
+              },
+              {
+                "name": "Body Reading Room Assistant",
+                "extension": "69247",
+                "phone": "+13129269247"
+              },
+              {
+                "name": "Neuro Reading Room Assistant",
+                "extension": "65051",
+                "phone": "+13129265051"
+              },
+              {
+                "name": "Chest Reading Room Assistant",
+                "extension": "25299",
+                "phone": "+13124725299"
+              }
+            ]
+          },
+          {
+            "title": "Previously saved numbers (not confirmed in source)",
+            "items": [
+              {
+                "name": "Emergency Department Reading Room",
+                "extension": "62776"
+              },
+              {
+                "name": "CT",
+                "extension": "65309"
+              },
+              {
+                "name": "Ultrasound",
+                "extension": "67032"
+              },
+              {
+                "name": "Nuclear Medicine",
+                "extension": "62320"
+              },
+              {
+                "name": "Xray/General Radiology",
+                "extension": "64682"
+              },
+              {
+                "name": "Vascular Lab",
+                "extension": "65809"
+              },
+              {
+                "name": "Cardiac Echo",
+                "extension": "62629"
+              },
+              {
+                "name": "File Room",
+                "extension": "65100"
+              },
+              {
+                "name": "Interventional Radiology",
+                "extension": "62531"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Laboratory & Blood Bank",
+        "items": [
+          {
+            "name": "Blood Bank",
+            "extension": "62513"
+          },
+          {
+            "name": "ABG Lab",
+            "extension": "55174"
+          },
+          {
+            "name": "Chemistry Lab",
+            "extension": "67536"
+          },
+          {
+            "name": "Hemostasis Lab",
+            "extension": "62428"
+          },
+          {
+            "name": "Microbiology Lab",
+            "extension": "63202"
+          },
+          {
+            "name": "Specimen Receiving",
+            "extension": "67970"
+          },
+          {
+            "name": "Pathology",
+            "extension": "63211"
+          }
+        ]
+      },
+      {
+        "title": "ED, Admissions & Inpatient Services",
+        "items": [
+          {
+            "name": "Admitting",
+            "extension": "62074"
+          },
+          {
+            "name": "PTC",
+            "extension": "67647"
+          },
+          {
+            "name": "External Transfer",
+            "extension": "63321"
+          },
+          {
+            "name": "Emergency Department",
+            "extension": "66222"
+          },
+          {
+            "name": "Emergency Department Mezzanine",
+            "extension": "64881"
+          },
+          {
+            "name": "SROU",
+            "extension": "60383"
+          },
+          {
+            "name": "Inpatient Transport",
+            "extension": "62170"
+          },
+          {
+            "name": "Dialysis",
+            "extension": "61696"
+          }
+        ]
+      },
+      {
+        "title": "Pharmacy",
+        "items": [
+          {
+            "name": "TPN Pharmacist",
+            "extension": "69680"
+          },
+          {
+            "name": "9th Floor Pharmacy",
+            "extension": "65147"
+          },
+          {
+            "name": "7th Floor Pharmacy",
+            "extension": "64003"
+          },
+          {
+            "name": "Night Pharmacy",
+            "extension": "74570"
+          }
+        ]
+      },
+      {
+        "title": "Staff & Individual Contacts",
+        "items": [
+          {
+            "name": "Tania Coyoo",
+            "extension": "23800"
+          },
+          {
+            "name": "Jennifer Malloy",
+            "extension": "53204"
+          },
+          {
+            "name": "Frederick Mone",
+            "extension": "50805"
+          },
+          {
+            "name": "Mel Merced 12E Social Work",
+            "extension": "68092"
+          },
+          {
+            "name": "Kailani",
+            "extension": "68805"
+          }
+        ]
+      },
+      {
+        "title": "Resident Resources",
+        "items": [
+          {
+            "name": "General Surgery Library",
+            "extension": "63306"
+          },
+          {
+            "name": "General Surgery Library",
+            "extension": "62683"
+          }
+        ]
+      }
     ];
+    const directory = categories.flatMap(function(category) {
+      return category.items || category.subgroups.flatMap(function(group) { return group.items; });
+    });
 
     function isValidExtension(extension) {
       return /^\d{5}$/.test(extension);
@@ -549,37 +1323,127 @@
       window.location.href = "tel:" + cleaned;
     }
 
-    function renderDirectory() {
-      const search = document.getElementById("searchInput").value.toLowerCase();
-      const list = document.getElementById("directoryList");
+    function directoryPhone(item) {
+      return cleanPhoneNumber(item.phone || makePhone(item.extension));
+    }
 
-      list.innerHTML = "";
-
-      const filtered = directory.filter(function(item) {
-        return (
-          item.name.toLowerCase().includes(search) ||
-          item.extension.includes(search)
-        );
-      });
-
-      if (filtered.length === 0) {
-        list.innerHTML = "<p class='note'>No matching phone book entries.</p>";
-        return;
+    function matchesDirectoryItem(item, search, groupName) {
+      if (!search) return true;
+      const haystack = [item.name, item.extension, directoryPhone(item), item.note || "", groupName].join(" ").toLowerCase();
+      const digitsOnly = /^[+\d\s().-]+$/.test(search);
+      if (digitsOnly) {
+        const digits = search.replace(/\D/g, "");
+        return !!digits && (item.extension.includes(digits) || directoryPhone(item).includes(digits));
       }
+      return search.split(/\s+/).every(function(word) { return haystack.includes(word); });
+    }
 
-      filtered.forEach(function(item) {
-        const fullNumber = makePhone(item.extension);
-        const cleanNumber = cleanPhoneNumber(fullNumber);
+    function directoryRow(item) {
+      const div = document.createElement("div");
+      div.className = "directory-item";
+      const name = document.createElement("strong");
+      name.textContent = item.name;
+      const line = document.createElement("div");
+      line.appendChild(document.createTextNode("Extension: "));
+      const link = document.createElement("a");
+      link.className = "phone-link";
+      link.href = "tel:" + directoryPhone(item);
+      link.textContent = item.extension;
+      link.setAttribute("aria-label", "Call " + item.name + ", extension " + item.extension);
+      line.appendChild(link);
+      div.appendChild(name);
+      div.appendChild(line);
+      if (item.note) {
+        const note = document.createElement("div");
+        note.className = "directory-note";
+        note.textContent = item.note;
+        div.appendChild(note);
+      }
+      return div;
+    }
 
-        const div = document.createElement("div");
-        div.className = "directory-item";
+    function makeDirectoryGroup(title, count, open) {
+      const details = document.createElement("details");
+      details.className = "directory-group";
+      details.open = open;
+      const summary = document.createElement("summary");
+      const label = document.createElement("span");
+      label.className = "directory-group-label";
+      label.textContent = title;
+      const counter = document.createElement("span");
+      counter.className = "directory-group-count";
+      counter.textContent = count;
+      summary.appendChild(label);
+      summary.appendChild(counter);
+      details.appendChild(summary);
+      const body = document.createElement("div");
+      body.className = "directory-group-body";
+      details.appendChild(body);
+      details.addEventListener("toggle", updateDirectoryToggle);
+      return {details: details, body: body};
+    }
 
-        div.innerHTML =
-          "<strong>" + item.name + "</strong><br>" +
-          "Extension: <a class='phone-link' href='tel:" + cleanNumber + "'>" + item.extension + "</a>";
+    function updateDirectoryToggle() {
+      const groups = Array.from(document.querySelectorAll("#directoryList details"));
+      const button = document.getElementById("directoryToggle");
+      button.disabled = groups.length === 0;
+      button.textContent = groups.length && groups.every(function(group) { return group.open; }) ? "Collapse all" : "Expand all";
+    }
 
-        list.appendChild(div);
+    function toggleDirectoryGroups() {
+      const groups = Array.from(document.querySelectorAll("#directoryList details"));
+      const open = !groups.every(function(group) { return group.open; });
+      groups.forEach(function(group) { group.open = open; });
+      updateDirectoryToggle();
+    }
+
+    function renderDirectory() {
+      const search = document.getElementById("searchInput").value.trim().toLowerCase();
+      const list = document.getElementById("directoryList");
+      list.replaceChildren();
+      categories.forEach(function(category) {
+        if (category.subgroups) {
+          const matching = category.subgroups.map(function(group) {
+            return {title: group.title, items: group.items.filter(function(item) {
+              return matchesDirectoryItem(item, search, category.title + " " + group.title);
+            })};
+          }).filter(function(group) { return group.items.length > 0; });
+          const count = matching.reduce(function(sum, group) { return sum + group.items.length; }, 0);
+          if (!count) return;
+          const outer = makeDirectoryGroup(category.title, count, !!search);
+          matching.forEach(function(group) {
+            const inner = makeDirectoryGroup(group.title, group.items.length, !!search);
+            group.items.forEach(function(item) { inner.body.appendChild(directoryRow(item)); });
+            outer.body.appendChild(inner.details);
+          });
+          const source = document.createElement("p");
+          source.className = "directory-source";
+          const link = document.createElement("a");
+          link.className = "phone-link";
+          link.href = "https://www.nuradiology.com/phonedirectory.html";
+          link.textContent = "Radiology directory and call-routing guidance";
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          source.appendChild(link);
+          outer.body.appendChild(source);
+          list.appendChild(outer.details);
+          return;
+        }
+
+        const items = category.items.filter(function(item) { return matchesDirectoryItem(item, search, category.title); });
+        if (!items.length) return;
+        const group = makeDirectoryGroup(category.title, items.length, !!search);
+        items.forEach(function(item) { group.body.appendChild(directoryRow(item)); });
+        list.appendChild(group.details);
       });
+
+      if (!list.children.length) {
+        const empty = document.createElement("p");
+        empty.className = "note";
+        empty.textContent = "No matching phone book entries.";
+        list.appendChild(empty);
+      }
+      updateDirectoryToggle();
     }
 
     function showDialer() {
