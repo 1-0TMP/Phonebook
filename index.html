@@ -179,7 +179,7 @@
     #directoryList { display: grid; gap: 8px; }
 
     .directory-group {
-      border: 1px solid rgba(110, 100, 130, 0.35);
+      border: 1px solid #dedede;
       border-radius: 10px;
       overflow: hidden;
     }
@@ -189,8 +189,8 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      background: #4e2a84;
-      color: white;
+      background: #eeeeee;
+      color: #222222;
       padding: 10px 12px;
       list-style: none;
       cursor: pointer;
@@ -226,11 +226,14 @@
     .directory-group-body { padding: 0 10px; }
     .directory-group-body > .directory-item:first-child { border-top: 0; }
     .directory-group .directory-group { margin: 8px 0; }
-    .directory-group .directory-group > summary { background: #655176; font-size: 15px; }
+    .directory-group .directory-group > summary { background: #f4f4f4; color: #222222; font-size: 15px; }
     .directory-source { margin: 8px 0; font-size: 13px; line-height: 1.35; }
     .directory-note { margin-top: 4px; font-size: 13px; line-height: 1.35; }
     #directoryList .phone-link { text-decoration: underline; text-underline-offset: 2px; }
     @media (prefers-color-scheme: dark) {
+      .directory-group { border-color: #505050; }
+      .directory-group > summary { background: #3a3a3a; color: #eeeeee; }
+      .directory-group .directory-group > summary { background: #303030; color: #eeeeee; }
       #directoryList .phone-link { color: #8dc9ff; }
     }
 
